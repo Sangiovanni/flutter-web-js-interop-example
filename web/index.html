@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+  <title>Title</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <h1>A working embedded Flutter web app example</h1>
+  <h2>How to communicate between JavaScript and Flutter</h2>  
+  <p> This is a simple example of embedding a Flutter web app into an existing web page and enabling JavaScript interop between the host page and the Flutter app.</p>
+  <p> The Flutter app can call JavaScript functions defined in this host page, and the host page can also send messages to the Flutter app using postMessage.</p>
+  <p> Below are some examples of JavaScript functions that can be called from the Flutter app:</p>
+    <ul>
+      <li>showAlert(message): Displays an alert dialog with the provided message.</li>
+      <li>getData(): Returns a simple string data.</li>
+      <li>getJsonData(): Returns a JSON string.</li>
+      <li>getAsyncData(): Returns a Promise that resolves to a string after a delay.</li>
+      <li>getAsyncJsonData(): Returns a Promise that resolves to JSON data fetched from a local file.</li>
+    </ul>
+    <p> You can also send messages from this host page to the Flutter app using the input box and button below:</p>
+  <div>
+    <p>Enter a message to send to the Flutter app: <br> <input type="text" id="inputMessage" placeholder="Enter message to Flutter"> </p>
+    <p><button onclick="_postMessageToFlutter(document.getElementById('inputMessage').value)">Post message to Flutter</button></p>
+  </div> 
+  
+  <div id="flutter_host" style="width: 99%; min-height: 800px; border: 1px solid black;"></div>
+  
+  
+  
+  <script defer>
+
+  const init = () =>{
+    const showAlert = (message) => {
+      alert(message);
+    }
+
+    const getData = () => {
+      return "123";
+    }
+
+    const getJsonData = () => {
+      const json = {name: "John", age: 30, city: "New York"};
+      return JSON.stringify(json);
+    }
+
+    const getAsyncData = async () => {
+      const result = await new Promise(resolve => setTimeout(() => resolve("Some async data"), 2000));
+      return result;
+    }
+
+    const getAsyncJsonData = async () => {
+      try {
+          const response = await fetch('assets/json/json.json');
+          if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          const data = await response.json();
+          return data; // Return the JSON data directly
+      } catch (error) {
+          throw error; // Propagate the error to Dart
+      }
+    }
+
+    const postMessageToFlutter = (message) => {
+      window.postMessage({
+        type: 'FROM_JS',
+        payload: message
+      }, '*');
+    };
+      
+    globalThis._showAlert = showAlert;
+    globalThis._getData = getData;
+    globalThis._getJsonData = getJsonData;
+    globalThis._getAsyncData = getAsyncData;
+    globalThis._getAsyncJsonData = getAsyncJsonData;
+    globalThis._postMessageToFlutter = postMessageToFlutter;
+    
+  }
+
+  window.onload = () => {
+    init();
+  }
+  </script>
+  <script>
+    var target = document.getElementById("flutter_host");
+    {{flutter_js}}
+    {{flutter_build_config}}
+
+    const userConfig = {hostElement: target};
+    _flutter.loader.load({
+      config: userConfig,
+    });
+  </script>
+</body>
+</html>
